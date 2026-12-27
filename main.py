@@ -60,7 +60,20 @@ def filename_from_response(url, response, fallback):
     if name and "." in name:
         return re.sub(r'[\\/:*?"<>|]+', "_", name)
     return re.sub(r'[\\/:*?"<>|]+', "_", fallback or "resource.bin")
+@app.get("/")
+def home():
+    return FileResponse("index.html")
 
+@app.get("/manifest.json")
+def manifest():
+    return FileResponse("manifest.json")
+
+@app.get("/sw.js")
+def service_worker():
+    return FileResponse(
+        "sw.js",
+        media_type="application/javascript"
+    )
 @app.get("/api/health")
 def health():
     return {"ok": True, "service": "Minhaji Grade 7 Downloader"}
