@@ -1,0 +1,10 @@
+{
+  "name": "منهاجي Downloader",
+  "short_name": "منهاجي",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#202e49",
+  "lang": "ar",
+  "dir": "rtl"
+}

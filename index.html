@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#202e49"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="منهاجي Downloader">
+<link rel="manifest" href="manifest.json">
+<title>منهاجي Downloader</title>
+<style>
+:root{--navy:#202e49;--cyan:#53d4d2;--blue:#54b4d8;--bg:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--bg);color:#202b40}
+header{background:var(--navy);color:white;padding:25px 18px 22px;text-align:center;border-bottom:4px solid var(--cyan)}
+header h1{font-size:23px;margin:0 0 6px}header p{margin:0;color:#d8e4f1;font-size:13px}
+main{max-width:760px;margin:18px auto;padding:0 14px}
+.panel{background:white;border-radius:16px;padding:17px;margin:14px 0;box-shadow:0 2px 12px #17233b12}
+h2{font-size:17px;margin:0 0 13px}.hint{font-size:12px;color:#718096;line-height:1.7}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.choice{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #e5eaf1;border-radius:10px;font-size:14px;min-height:44px}
+input[type=checkbox]{accent-color:#28bfc0;width:18px;height:18px}
+button{border:0;border-radius:12px;background:var(--navy);color:white;font-size:16px;font-weight:700;padding:14px;width:100%;margin-top:12px}
+button.secondary{background:#eaf2f8;color:var(--navy)}button:disabled{opacity:.45}
+.row{display:flex;gap:10px}.row button{width:auto;flex:1;font-size:13px;padding:10px}
+#status{white-space:pre-wrap;font-size:13px;line-height:1.7;color:#31415c}
+.file{padding:11px 0;border-bottom:1px solid #edf0f4;font-size:13px;display:flex;gap:9px;align-items:flex-start}
+.file small{display:block;color:#778398;margin-top:4px}.file input{margin-top:3px}
+.hidden{display:none}.tag{display:inline-block;background:#e4fafa;color:#167b7c;border-radius:20px;padding:4px 9px;font-size:11px}
+footer{text-align:center;color:#7a8799;font-size:11px;padding:20px}
+input.url{width:100%;padding:12px;border:1px solid #dce3ec;border-radius:10px;direction:ltr}
+</style></head>
+<body>
+<header><h1>منهاجي Downloader</h1><p>تجميع ملفات الصف السابع على iPhone</p></header>
+<main>
+<section class="panel">
+<h2>1. الاتصال بالخادم</h2>
+<p class="hint">أدخل عنوان الخادم بعد نشر الجزء الخلفي من الأداة. مثال: https://your-app.onrender.com</p>
+<input id="api" class="url" placeholder="https://عنوان-الخادم">
+</section>
+<section class="panel">
+<h2>2. اختر المواد</h2>
+<div class="row"><button class="secondary" id="all">تحديد الكل</button><button class="secondary" id="none">إلغاء التحديد</button></div>
+<div id="subjects" class="grid" style="margin-top:12px"></div>
+</section>
+<section class="panel">
+<h2>3. اختر الفصول</h2>
+<div id="terms" class="grid">
+<label class="choice"><input type="checkbox" value="الفصل الأول" checked> الفصل الأول</label>
+<label class="choice"><input type="checkbox" value="الفصل الثاني" checked> الفصل الثاني</label>
+</div>
+<p class="hint">يشمل الفحص الملفات العامة وروابط المرفقات التي يمكن الوصول إليها دون تجاوز تسجيل الدخول أو الحماية.</p>
+<button id="scan">فحص ملفات الصف السابع</button>
+<div id="status" style="margin-top:12px"></div>
+</section>
+<section class="panel hidden" id="results">
+<h2>4. الملفات التي عُثر عليها <span class="tag" id="count">0</span></h2>
+<div class="row"><button class="secondary" id="selectFiles">تحديد الكل</button><button class="secondary" id="clearFiles">إلغاء التحديد</button></div>
+<div id="list"></div>
+<button id="zip">تنزيل المحدد في ملف ZIP</button>
+<p class="hint">قد تحتاج إلى فتح قائمة التنزيلات في Safari ثم حفظ الملف في تطبيق «الملفات».</p>
+</section>
+</main>
+<footer>أداة مستقلة غير تابعة لموقع منهاجي. استخدم الملفات وفق شروط الموقع وحقوق أصحابها.</footer>
+<script>
+const subjects=["اللغة العربية","العربية لغتي","اللغة الإنجليزية","الرياضيات","العلوم","التربية الإسلامية","الدراسات الاجتماعية","الثقافة المالية","المهارات الرقمية","التربية المهنية","التربية الفنية","التربية الرياضية"];
+const box=document.getElementById("subjects");
+subjects.forEach((s,i)=>{let l=document.createElement("label");l.className="choice";l.innerHTML=`<input type="checkbox" value="${s}" checked> ${s}`;box.appendChild(l)});
+let files=[];
+const api=()=>document.getElementById("api").value.trim().replace(/\/$/,"");
+const chosen=id=>[...document.querySelectorAll(`#${id} input:checked`)].map(x=>x.value);
+document.getElementById("all").onclick=()=>document.querySelectorAll("#subjects input").forEach(x=>x.checked=true);
+document.getElementById("none").onclick=()=>document.querySelectorAll("#subjects input").forEach(x=>x.checked=false);
+document.getElementById("scan").onclick=async()=>{
+ const status=document.getElementById("status"),base=api();
+ if(!base){status.textContent="أدخل عنوان الخادم أولاً.";return}
+ status.textContent="جارٍ فحص صفحات المواد... قد يستغرق ذلك بعض الوقت.";
+ try{
+  const r=await fetch(base+"/api/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subjects:chosen("subjects"),terms:chosen("terms")})});
+  const data=await r.json();if(!r.ok)throw Error(data.detail||"تعذر الفحص");
+  files=data.files||[];document.getElementById("count").textContent=files.length;
+  document.getElementById("results").classList.remove("hidden");
+  document.getElementById("list").innerHTML="";
+  files.forEach((f,i)=>{
+   const div=document.createElement("label");div.className="file";
+   div.innerHTML=`<input type="checkbox" checked data-i="${i}"><span>${escapeHtml(f.title)}<small>${escapeHtml(f.subject||"")} · ${escapeHtml(f.term||"")}</small></span>`;
+   document.getElementById("list").appendChild(div);
+  });
+  status.textContent=`اكتمل الفحص. الصفحات المفحوصة: ${data.pages_checked} — الملفات المكتشفة: ${data.count}\n${data.notice||""}`;
+ }catch(e){status.textContent="حدث خطأ: "+e.message}
+};
+document.getElementById("selectFiles").onclick=()=>document.querySelectorAll("#list input").forEach(x=>x.checked=true);
+document.getElementById("clearFiles").onclick=()=>document.querySelectorAll("#list input").forEach(x=>x.checked=false);
+document.getElementById("zip").onclick=async()=>{
+ const status=document.getElementById("status"),base=api(),selected=[...document.querySelectorAll("#list input:checked")].map(x=>files[+x.dataset.i]);
+ if(!selected.length){status.textContent="حدد ملفاً واحداً على الأقل.";return}
+ status.textContent="جارٍ تنزيل الملفات وتجهيز ZIP...";
+ try{
+  const r=await fetch(base+"/api/download-zip",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({urls:selected.map(x=>x.url),names:selected.map(x=>x.title)})});
+  if(!r.ok){let e=await r.json();throw Error(e.detail||"فشل إنشاء الملف")}
+  const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="minhaji_grade7_files.zip";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  status.textContent="تم تجهيز ملف ZIP. تحقق من تنزيلات Safari.";
+ }catch(e){status.textContent="حدث خطأ أثناء التنزيل: "+e.message}
+};
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script></body></html>
