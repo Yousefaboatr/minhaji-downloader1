@@ -2,6 +2,5 @@ services:
   - type: web
     name: minhaji-grade7-downloader
     runtime: docker
-    rootDir: backend
     plan: free
     healthCheckPath: /api/health
